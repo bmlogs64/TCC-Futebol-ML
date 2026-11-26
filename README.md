@@ -301,6 +301,25 @@ Esses valores devem ser interpretados como indicadores comparativos entre os mod
 
 ---
 
+
+### Comparação por grupo posicional
+
+O indicador Top-5 representa a proporção média dos cinco vizinhos recomendados que possuem a mesma subposição do jogador de referência.
+
+Para complementar a avaliação, foi utilizada uma linha de base ao acaso, calculada pela soma dos quadrados das proporções de cada subposição dentro do respectivo grupo posicional.
+
+| Posição | KNN | K-Means | Autoencoder | Acaso |
+| --- | ---: | ---: | ---: | ---: |
+| FW | 42,00% | 41,44% | 41,10% | 21,60% |
+| MF | 38,94% | 38,99% | 36,47% | 16,85% |
+| DF | 62,32% | 61,94% | 57,71% | 32,40% |
+
+Os três métodos apresentaram resultados superiores à linha de base ao acaso nos grupos posicionais avaliados.
+
+O gráfico comparativo é gerado na seção 11 do notebook, denominada Comparação geral dos modelos, e salvo no Google Drive com o nome `comparacao_top5.png`.
+
+A correspondência de subposição constitui um indicador de coerência funcional das recomendações, mas não comprova que o jogador recomendado seja um substituto adequado em campo.
+
 ## Bootstrap
 
 Além da comparação das médias, foi realizada uma análise por bootstrap pareado.
@@ -315,7 +334,19 @@ Intervalo de confiança: 95%
 
 Como um mesmo jogador pode participar de mais de um grupo posicional, o bootstrap foi realizado de forma agrupada pelo identificador do atleta.
 
-A análise mostrou que KNN e K-Means apresentaram resultados próximos nos critérios avaliados.
+
+Os resultados da comparação entre KNN e K-Means foram:
+
+| Indicador | Diferença observada | IC de 95% |
+| --- | ---: | ---: |
+| Top-5 | 0,25 p.p. | -0,09 a 0,59 p.p. |
+| Top-1 | 0,44 p.p. | -0,28 a 1,17 p.p. |
+
+Embora o KNN tenha apresentado resultados numericamente superiores, ambos os intervalos de confiança incluem zero.
+
+Portanto, não há evidência estatística suficiente para afirmar que o KNN seja superior ao K-Means nos indicadores avaliados.
+
+A escolha do KNN para o sistema final também considera sua simplicidade, interpretabilidade e adequação à busca direta por jogadores tecnicamente semelhantes.
 
 ---
 
@@ -437,6 +468,24 @@ Quanto maior a diferença de valor de mercado, maior o Score Financeiro.
 Esse componente representa somente a vantagem relativa de valor de mercado e não mede a qualidade técnica do atleta.
 
 ---
+
+
+### Interpretação da economia relativa
+
+O Score Financeiro utiliza a economia percentual, e não apenas a diferença absoluta entre os valores de mercado.
+
+Por exemplo, considerando uma economia de €1 milhão:
+
+| Valor da referência | Valor do candidato | Economia absoluta | Score Financeiro |
+| ---: | ---: | ---: | ---: |
+| €5 milhões | €4 milhões | €1 milhão | 20% |
+| €50 milhões | €49 milhões | €1 milhão | 2% |
+
+Embora a economia absoluta seja igual nos dois casos, seu impacto proporcional é diferente.
+
+Essa abordagem permite considerar a vantagem financeira de acordo com o valor de mercado do jogador de referência.
+
+Consequentemente, candidatos que proporcionam maior economia percentual recebem uma pontuação financeira superior, o que pode influenciar sua posição no ranking final.
 
 ## Score de Idade
 
@@ -573,6 +622,29 @@ A análise, entretanto, não permite afirmar que 55/35/10 seja uma combinação 
 
 ---
 
+
+### Sensibilidade ao tamanho do pool técnico
+
+Além da variação dos pesos, foram avaliados três tamanhos de pool técnico:
+
+- 20 jogadores;
+- 30 jogadores;
+- 50 jogadores.
+
+A comparação considerou a permanência dos candidatos no Top-5 dos quatro jogadores de referência.
+
+| Comparação entre pools | Candidatos mantidos | Permanência |
+| --- | ---: | ---: |
+| 20 e 30 | 20 de 20 | 100% |
+| 20 e 50 | 17 de 20 | 85% |
+| 30 e 50 | 17 de 20 | 85% |
+
+O pool de 30 jogadores foi mantido como configuração padrão do sistema, considerando a estabilidade observada e o equilíbrio entre proximidade técnica e quantidade de candidatos disponíveis.
+
+A ampliação do pool pode incluir novas alternativas financeiramente elegíveis, mas também pode modificar a composição e a ordenação do ranking final.
+
+Os resultados não demonstram que 30 seja um tamanho universalmente ótimo.
+
 ## Exemplo de funcionamento
 
 Para Kylian Mbappé, o fluxo completo é:
@@ -628,6 +700,49 @@ O sistema não seleciona necessariamente o jogador mais barato ou o mais jovem.
 A posição final depende da combinação dos três componentes.
 
 ---
+
+
+### Caso de Virgil van Dijk
+
+O jogador de referência apresenta valor de mercado de €23 milhões.
+
+Os três candidatos tecnicamente mais próximos foram:
+
+| Jogador | Distância euclidiana | Valor de mercado |
+| --- | ---: | ---: |
+| Jonathan Tah | 1,7418 | €30 milhões |
+| Thilo Kehrer | 1,8398 | €20 milhões |
+| Karol Mets | 1,9249 | €1,3 milhão |
+
+Embora Jonathan Tah seja o candidato tecnicamente mais próximo, ele é excluído pela restrição financeira, pois apresenta valor de mercado superior ao da referência.
+
+Entre os candidatos elegíveis, a ordem final não depende exclusivamente da distância euclidiana, mas da combinação dos componentes técnico, financeiro e de idade.
+
+No ranking final, Karol Mets ficou em primeiro lugar, com Score Final de 82,25, enquanto Thilo Kehrer ficou em quinto lugar, com Score Final de 60,93.
+
+Esse resultado exemplifica como a vantagem financeira pode modificar a ordenação dos candidatos, mesmo quando outro jogador apresenta maior proximidade técnica.
+
+### Caso de İlkay Gündoğan
+
+O jogador de referência apresenta valor de mercado de €5 milhões.
+
+A análise apresentou os seguintes resultados:
+
+| Tamanho do pool técnico | Candidatos financeiramente elegíveis |
+| --- | ---: |
+| 20 | 0 |
+| 30 | 0 |
+| 50 | 2 |
+
+Embora existam 198 jogadores com menor valor de mercado no grupo posicional MF, nenhum deles está entre os 30 vizinhos técnicos mais próximos.
+
+Na configuração padrão, a API retorna HTTP 200 com uma lista vazia de recomendações.
+
+Esse resultado não representa uma falha da aplicação nem significa que não existam jogadores mais baratos na base.
+
+Significa que nenhum candidato do pool técnico selecionado atende à restrição financeira.
+
+O caso demonstra como o tamanho do pool técnico pode influenciar a disponibilidade de recomendações.
 
 # API
 
@@ -703,6 +818,7 @@ O endpoint realiza normalização textual para facilitar a busca por nomes.
 
 ---
 
+
 ### Recomendações
 
 ```http
@@ -711,28 +827,51 @@ GET /recomendacoes
 
 Parâmetros:
 
-```text
-jogador
-posicao
-quantidade
-```
+| Parâmetro | Tipo | Obrigatoriedade |
+| --- | --- | --- |
+| posicao | string | Obrigatório |
+| jogador | string | Opcional |
+| player_id | inteiro positivo | Opcional |
+| quantidade | inteiro de 1 a 20 | Opcional (padrão: 10) |
+
+É necessário informar pelo menos o nome do jogador ou seu `player_id`.
 
 As posições permitidas são:
 
-```text
-FW
-MF
-DF
-GK
-```
+- FW — atacantes
+- MF — meio-campistas
+- DF — defensores
+- GK — goleiros
 
-Exemplo:
+#### Consulta por nome
 
 ```http
 /recomendacoes?jogador=Kylian%20Mbappé&posicao=FW&quantidade=5
 ```
 
-A resposta contém, para cada candidato:
+#### Consulta por identificador
+
+```http
+/recomendacoes?player_id=487469&posicao=MF&quantidade=5
+```
+
+O identificador corresponde ao `player_id` do Transfermarkt e pode ser obtido pela rota `/jogadores`.
+
+#### Tratamento de jogadores homônimos
+
+Quando dois ou mais jogadores possuem o mesmo nome e pertencem ao mesmo grupo posicional, a API retorna HTTP 409 e orienta o usuário a consultar a rota `/jogadores` para identificar o atleta correto.
+
+| Código HTTP | Significado |
+| --- | --- |
+| 200 | Consulta realizada com sucesso |
+| 400 | Identificação ausente ou incompatibilidade entre nome e ID |
+| 404 | Jogador não encontrado |
+| 409 | Ambiguidade entre jogadores homônimos |
+| 422 | Parâmetros inválidos |
+
+A resposta identifica explicitamente o jogador de referência, apresentando seu ID, nome, clubes, posição, idade e valor de mercado.
+
+Para cada candidato, são apresentados:
 
 - posição no ranking;
 - identificador do jogador;
@@ -747,7 +886,7 @@ A resposta contém, para cada candidato:
 - economia estimada;
 - idade.
 
----
+Uma consulta válida pode retornar uma lista vazia quando nenhum candidato do pool técnico atende à restrição financeira.
 
 ## Documentação Swagger
 
@@ -819,6 +958,42 @@ Mesmos Scores Finais: True
 Esse teste confirma que o fluxo apresentado durante a demonstração reproduz o mesmo ranking retornado pela implementação final da API.
 
 ---
+
+
+## Validação de jogadores homônimos
+
+Para validar a identificação correta dos atletas, foram realizados testes com dois jogadores chamados Vitinha, presentes no grupo posicional MF.
+
+| Jogador | Player ID | Clube |
+| --- | ---: | --- |
+| Vitinha | 487469 | Paris Saint-Germain |
+| Vitinha | 586853 | Genoa |
+
+Inicialmente, foi realizada uma busca pela rota:
+
+```http
+GET /jogadores?q=Vitinha
+```
+
+Uma solicitação de recomendação utilizando somente o nome e a posição retorna HTTP 409 devido à ambiguidade.
+
+```http
+GET /recomendacoes?jogador=Vitinha&posicao=MF
+```
+
+Para identificar corretamente cada atleta, foram realizadas consultas individuais:
+
+```http
+GET /recomendacoes?player_id=487469&posicao=MF&quantidade=5
+```
+
+```http
+GET /recomendacoes?player_id=586853&posicao=MF&quantidade=5
+```
+
+Os testes verificam o retorno HTTP 200 e a correspondência entre o identificador solicitado e o jogador de referência apresentado na resposta.
+
+Essa validação evita que jogadores homônimos sejam confundidos durante o processo de recomendação.
 
 # Estrutura do projeto
 
@@ -935,10 +1110,15 @@ pip install \
     fastapi \
     uvicorn \
     joblib \
-    scikit-learn \
+    scikit-learn==1.6.1 \
     pandas \
     numpy
 ```
+
+
+A versão 1.6.1 do Scikit-learn corresponde à versão utilizada na geração dos modelos persistidos em formato `.joblib`.
+
+Recomenda-se utilizar essa mesma versão para evitar incompatibilidades durante o carregamento dos modelos pela API.
 
 Depois, certifique-se de que `api.py` e a pasta `modelos` estejam no mesmo diretório.
 
@@ -977,25 +1157,37 @@ A data-limite utilizada para valores de mercado foi:
 2025-06-30
 ```
 
-O notebook foi desenvolvido e executado principalmente no Google Colab.
 
-Como o ambiente do Colab pode receber atualizações ao longo do tempo, as instalações atualmente presentes no notebook não fixam todas as versões das bibliotecas.
+O notebook foi desenvolvido e executado no Google Colab.
 
-O arquivo `requirements.txt` registra as dependências necessárias para execução do projeto.
-
-A versão do Scikit-learn foi fixada em:
+A versão do Scikit-learn utilizada no projeto é:
 
 ```text
 scikit-learn==1.6.1
 ```
 
----
+Essa versão está especificada no arquivo `requirements.txt`, na instalação inicial do notebook e na seção de inicialização rápida da API.
+
+Para reproduzir os experimentos, recomenda-se iniciar um novo ambiente de execução no Google Colab e executar todas as células na ordem apresentada.
+
+O notebook inclui:
+
+- comparação entre KNN, K-Means e Autoencoder;
+- avaliação por subposição e linha de base ao acaso;
+- geração do gráfico comparativo Top-5;
+- análise estatística por bootstrap;
+- análise de sensibilidade dos pesos e do pool técnico;
+- testes de identificação de jogadores homônimos;
+- análise dos casos de Van Dijk e Gündoğan;
+- validação do ranking retornado pela API.
+
+Como o ambiente do Google Colab pode receber atualizações e nem todas as bibliotecas possuem versões fixadas, pequenas diferenças nos resultados de futuras execuções podem ocorrer.
 
 # Execução no Google Colab
 
 ## Execução completa
 
-1. Abra `TCC_Futebol.ipynb` no Google Colab.
+1. Abra o [notebook TCC_Futebol.ipynb no Google Colab](https://colab.research.google.com/drive/1RTKS_I6KBNnZ4ZQODxOK7PHpUlBYbUz8).
 2. Conecte o notebook ao Google Drive quando solicitado.
 3. Execute as células na ordem apresentada.
 4. As bases serão obtidas por meio do KaggleHub.
@@ -1142,6 +1334,24 @@ decisão automática de contratação
 ```
 
 ---
+
+
+## Validação futura com especialistas
+
+Como proposta de continuidade do trabalho, recomenda-se realizar uma avaliação qualitativa das recomendações com profissionais do futebol, incluindo scouts, analistas de desempenho e membros de comissões técnicas.
+
+A avaliação poderá utilizar exemplos de recomendações dos quatro grupos posicionais, apresentando o jogador de referência e os cinco primeiros candidatos do ranking.
+
+Os especialistas poderão avaliar os seguintes critérios:
+
+- similaridade técnica;
+- adequação tática e funcional;
+- relevância da vantagem financeira;
+- utilidade das recomendações para o processo de scouting.
+
+Essa avaliação poderá complementar os indicadores quantitativos utilizados no projeto e identificar aspectos relevantes que não são representados diretamente pelas estatísticas de desempenho.
+
+A validação com especialistas não foi realizada nesta etapa do trabalho, permanecendo como proposta de pesquisa futura.
 
 # Autor
 
