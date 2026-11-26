@@ -93,20 +93,50 @@ def normalizar_texto(texto):
 
 def encontrar_jogador(
     jogador,
-    posicao
+    posicao,
+    player_id=None
 ):
 
-    df_posicao = modelos[
-        posicao
-    ]["dataframe"]
+    df_posicao = modelos[posicao]["dataframe"]
 
-    procurado = normalizar_texto(
-        jogador
-    )
+    if player_id is not None:
 
-    nomes = (
-        df_posicao["Player"]
-        .apply(normalizar_texto)
+        encontrados = df_posicao[
+            df_posicao["player_id_match"] == player_id
+        ]
+
+        if encontrados.empty:
+            return None
+
+        if jogador is not None:
+
+            nome_encontrado = normalizar_texto(
+                encontrados.iloc[0]["Player"]
+            )
+
+            if nome_encontrado != normalizar_texto(jogador):
+
+                raise HTTPException(
+                    status_code=400,
+                    detail=(
+                        "O nome informado não corresponde "
+                        "ao player_id informado."
+                    )
+                )
+
+        return encontrados.index[0]
+
+    if not jogador or not jogador.strip():
+
+        raise HTTPException(
+            status_code=400,
+            detail="Informe o nome do jogador ou o player_id."
+        )
+
+    procurado = normalizar_texto(jogador)
+
+    nomes = df_posicao["Player"].apply(
+        normalizar_texto
     )
 
     encontrados = df_posicao[
@@ -115,6 +145,21 @@ def encontrar_jogador(
 
     if encontrados.empty:
         return None
+
+    if len(encontrados) > 1:
+
+        mensagem = (
+            "Mais de um jogador encontrado com esse nome "
+            "e posição. Utilize a rota /jogadores para "
+            "consultar o player_id e identificar o atleta."
+        )
+
+        print(f"AVISO: {mensagem}")
+
+        raise HTTPException(
+            status_code=409,
+            detail=mensagem
+        )
 
     return encontrados.index[0]
 
@@ -224,13 +269,14 @@ def buscar_jogadores(
 
 @app.get("/recomendacoes")
 def recomendar(
-    jogador: str,
     posicao: Literal[
         "FW",
         "MF",
         "DF",
         "GK"
     ],
+    jogador: str | None = Query(default=None),
+    player_id: int | None = Query(default=None, gt=0),
     quantidade: int = Query(
         default=10,
         ge=1,
@@ -252,7 +298,8 @@ def recomendar(
 
     indice = encontrar_jogador(
         jogador,
-        posicao
+        posicao,
+        player_id
     )
 
     if indice is None:
@@ -610,21 +657,24 @@ def recomendar(
 
     return {
         "referencia": {
+            "player_id":
+                player_id_referencia,
+
             "jogador":
                 referencia["Player"],
+
+            "clubes":
+                list(referencia["clubes"]),
 
             "posicao":
                 posicao,
 
-            "valor_mercado_milhoes":
-                round(
-                    valor_referencia
-                    / 1_000_000,
-                    2
-                ),
+            "valor_mercado_milhoes":round(
+                    valor_referencia / 1_000_000, 2
+              ),
 
             "idade":
-                idade_referencia
+            idade_referencia
         },
 
         "configuracao": {
